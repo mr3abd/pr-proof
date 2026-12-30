@@ -44,6 +44,8 @@ Say PR 42 adds a Status column to the orders page.
 6. Claude captures the screens, starts the verifier and writes `.pr-proof/report.md` with a before/after table and every verdict.
 7. Claude drafts the PR description and shows it to you. It edits the PR only after you approve that exact text.
 
+**One URL.** Claude captures "before", asks you to switch the app to the PR branch, then captures "after".
+
 ## The PR description
 
 The draft has these sections:
@@ -58,7 +60,74 @@ The results in the Testing table come only from the verifier. A FAIL or CANNOT T
 
 To show screenshots inside the PR, Claude asks first, then pushes only the screenshots you agreed on to a branch named `pr-proof/pr-<number>` in the same repository and links them from the description. Delete that branch when the PR is merged. If you say no, the draft lists the files to attach by hand.
 
-**One URL.** Claude captures "before", asks you to switch the app to the PR branch, then captures "after".
+## A real example
+
+This is a real run on [Agent Stand-Up](https://github.com/mr3abd/agent_standup), an open-source Rails app, with its seeded demo data.
+
+**The ticket.** [Issue #15](https://github.com/mr3abd/agent_standup/issues/15) asks the Alerts page to show how many alerts are listed:
+
+1. Above the list, show "N alerts", or "1 alert" when there is exactly one.
+2. The number follows the filters. With Status set to "All", it counts every alert in the list.
+3. When no alerts are listed, no count is shown.
+4. The Stand-ups page does not change.
+
+**The change.** [Pull request #16](https://github.com/mr3abd/agent_standup/pull/16) adds one line to one view.
+
+**The run.** The app was started twice, `main` on port 4201 and the PR branch on port 4202, and then:
+
+```
+/pr-proof:verify 16
+```
+
+1. Claude read the PR, its diff and issue #15 with `gh`.
+2. It proposed 14 screens: the Alerts page with each value of the Status, Kind and Severity filters as "changed", and the Stand-ups page as "still works".
+3. The app needs a login, so a browser window opened. The developer signed in and closed it. The saved session worked for both copies.
+4. Capture ran on each side:
+
+   ```
+   ok   before/alerts-default
+   ok   before/alerts-status-all
+   ...
+   ok   before/standups
+
+   14 of 14 cases clean. Output: .pr-proof/before/
+   ```
+
+5. The verifier was started. Its whole prompt was the issue text, the 28 screenshot paths with captions such as `alerts-status-all, after`, and six questions:
+
+   ```
+   1. In each "after" Alerts screenshot where alerts are listed, does the page show,
+      above the list of alerts, the number of alerts listed, written as "N alerts"?
+      For each such screenshot, state the number shown and the number of alert cards
+      you count in the list.
+   2. Is there an "after" Alerts screenshot where exactly one alert is listed, and if
+      so, is the number written as "1 alert"?
+   ...
+   6. Is the Stand-ups page ("standups") the same before and after?
+   ```
+
+   It opened all 28 screenshots and nothing else.
+
+**The verdicts.**
+
+| # | Criterion | Verdict | Evidence the verifier quoted |
+|---|---|---|---|
+| 1 | Count above the list as "N alerts", or "1 alert" for one | PASS | `/alerts` shows "1 alert" above 1 card; Status "All" shows "2 alerts" above 2 cards |
+| 2 | The number follows the filters | PASS | Open, Resolved, Kind "Conflicting changes" and Severity Medium each show "1 alert" with 1 card |
+| 3 | No count when no alerts are listed | PASS | 7 filtered views show "No alerts match these filters." and no count |
+| 4 | Stand-ups page does not change | PASS | Looks the same before and after |
+
+**Before and after, Status "All".**
+
+| Before (`main`) | After (PR branch) |
+|---|---|
+| ![Alerts page before the change](docs/example/before.png) | ![Alerts page after the change, with "2 alerts" above the list](docs/example/after.png) |
+
+**What it did not prove.** The report said so plainly: the demo data has only two alerts, so plurals were seen only as "1 alert" and "2 alerts"; the Where and Squad filters were not captured; and the page loads at most 200 alerts, so the line would read "200 alerts" when more match. The verifier also pointed out that the sidebar badge reads "1" while the page says "2 alerts". That is the same before and after (the badge counts active alerts only), but nobody had asked about it.
+
+**The result in the PR.** The description of [pull request #16](https://github.com/mr3abd/agent_standup/pull/16) is written in the format the plugin drafts: summary, fix, flows, risk, the testing table and the before/after screenshots.
+
+The run used about $2.30 of model usage.
 
 ## The case file
 
