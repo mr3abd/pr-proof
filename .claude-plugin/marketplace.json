@@ -1,0 +1,14 @@
+{
+  "name": "pr-proof",
+  "description": "Prove a pull request works in the real running web app.",
+  "owner": {
+    "name": "mr3abd"
+  },
+  "plugins": [
+    {
+      "name": "pr-proof",
+      "source": "./plugins/pr-proof",
+      "description": "Before/after screenshots of a pull request, judged against the ticket by an independent verifier that never sees the code."
+    }
+  ]
+}

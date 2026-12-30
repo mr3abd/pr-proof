@@ -1,0 +1,10 @@
+{
+  "name": "pr-proof",
+  "version": "0.1.0",
+  "description": "Before/after screenshots of a pull request, judged against the ticket by an independent verifier that never sees the code.",
+  "author": {
+    "name": "mr3abd"
+  },
+  "license": "MIT",
+  "keywords": ["pull-request", "testing", "screenshots", "verification"]
+}
