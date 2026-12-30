@@ -62,72 +62,121 @@ To show screenshots inside the PR, Claude asks first, then pushes only the scree
 
 ## A real example
 
-This is a real run on [Agent Stand-Up](https://github.com/mr3abd/agent_standup), an open-source Rails app, with its seeded demo data.
+This is a real run on [Agent Stand-Up](https://github.com/mr3abd/agent_standup), an open-source Rails app, on a throwaway database with its seeded demo data.
 
-**The ticket.** [Issue #15](https://github.com/mr3abd/agent_standup/issues/15) asks the Alerts page to show how many alerts are listed:
+**The ticket.** [Issue #17](https://github.com/mr3abd/agent_standup/issues/17) asks for a way to snooze an alert, with eight acceptance criteria. Among them:
 
-1. Above the list, show "N alerts", or "1 alert" when there is exactly one.
-2. The number follows the filters. With Status set to "All", it counts every alert in the list.
-3. When no alerts are listed, no count is shown.
-4. The Stand-ups page does not change.
+1. On the page of an open or acknowledged alert, a person can snooze it for 1 day, 3 days or 1 week.
+2. A snoozed alert is not shown in the default Alerts list and is not counted in the sidebar badge.
+3. The Status filter has a "Snoozed" choice, and each snoozed alert shows "Snoozed until" with the date.
+4. The page of a snoozed alert has an "Unsnooze" button. After Unsnooze, the alert is back in the default list.
+5. When the snooze time has passed, the alert is back by itself.
+6. A snoozed alert is left out of the digest, the webhook notification and the agent briefing.
+7. A resolved or dismissed alert cannot be snoozed.
+8. The Stand-ups page does not change.
 
-**The change.** [Pull request #16](https://github.com/mr3abd/agent_standup/pull/16) adds one line to one view.
+**The change.** [Pull request #18](https://github.com/mr3abd/agent_standup/pull/18) touches 15 files: a migration, the model, a controller and routes, four views, a helper, three services and the tests.
 
-**The run.** The app was started twice, `main` on port 4201 and the PR branch on port 4202, and then:
+**The run.** The app was started twice on the same database, `main` on port 4201 and the PR branch on port 4202, and then:
 
 ```
-/pr-proof:verify 16
+/pr-proof:verify 18
 ```
 
-1. Claude read the PR, its diff and issue #15 with `gh`.
-2. It proposed 14 screens: the Alerts page with each value of the Status, Kind and Severity filters as "changed", and the Stand-ups page as "still works".
-3. The app needs a login, so a browser window opened. The developer signed in and closed it. The saved session worked for both copies.
-4. Capture ran on each side:
+1. **Gather.** Claude read the PR, its diff and issue #17 with `gh`.
+2. **Screen list.** Seven screens to capture on both sides: the Alerts list, the "Snoozed" and "All" filters, one alert's page, the Stand-ups page, one stand-up day and the Activity page. On the PR side only, seven more cases that use the new buttons.
+3. **Cases that change data.** Snoozing writes to the database, so Claude asked first. The developer allowed the Snooze and Unsnooze buttons, nothing else, and asked for the run to end with the alert unsnoozed. One of those cases:
+
+   ```json
+   {
+     "id": "unsnooze",
+     "path": "/alerts/2",
+     "steps": [
+       { "click": "role=button[name=\"Unsnooze\"]" },
+       { "waitFor": "role=button[name=\"1 week\"]" },
+       { "shot": "alert-page" },
+       { "click": "text=All alerts" },
+       { "waitFor": "a.card" }
+     ],
+     "fullPage": true
+   }
+   ```
+
+4. **Capture.** "Before" ran first, because both copies share one database:
 
    ```
-   ok   before/alerts-default
+   ok   before/alerts-list
+   ok   before/alerts-status-snoozed
    ok   before/alerts-status-all
-   ...
+   ok   before/alert-page
    ok   before/standups
+   ok   before/standup-day
+   ok   before/activity
 
-   14 of 14 cases clean. Output: .pr-proof/before/
+   7 of 7 cases clean. Output: .pr-proof/before/
    ```
 
-5. The verifier was started. Its whole prompt was the issue text, the 28 screenshot paths with captions such as `alerts-status-all, after`, and six questions:
+   On the PR side one case failed, and not because of the app: the machine's disk was full.
 
    ```
-   1. In each "after" Alerts screenshot where alerts are listed, does the page show,
-      above the list of alerts, the number of alerts listed, written as "N alerts"?
-      For each such screenshot, state the number shown and the number of alert cards
-      you count in the list.
-   2. Is there an "after" Alerts screenshot where exactly one alert is listed, and if
-      so, is the number written as "1 alert"?
-   ...
-   6. Is the Stand-ups page ("standups") the same before and after?
+   FAIL after/snoozed-alerts-status-snoozed
+          - could not capture: ENOSPC: no space left on device, write
+
+   13 of 14 cases clean. Output: .pr-proof/after/
    ```
 
-   It opened all 28 screenshots and nothing else.
+   Claude reported the finding, ran that one case again by itself, and wrote both facts into the PR description.
 
-**The verdicts.**
+5. **Verify.** The verifier got the issue text, 25 screenshots with captions, and 13 questions. Some of them:
 
-| # | Criterion | Verdict | Evidence the verifier quoted |
+   ```
+   2. Is a snoozed alert not shown in the default Alerts list and not counted in the
+      Alerts badge in the sidebar, as criterion 2 requires?
+   5. When the snooze time has passed, is the alert back in the default Alerts list
+      without anyone doing anything, as criterion 5 requires?
+   9. Is the page of one stand-up day the same before and after, and the same while
+      an alert is snoozed?
+   12. With no alert snoozed, what differs on the alert page between before and
+       after, and is each difference something the ticket asks for?
+   ```
+
+**The verdicts.** Seven pass, one fail, five cannot tell.
+
+| # | Case | Verdict | Evidence the verifier gave |
 |---|---|---|---|
-| 1 | Count above the list as "N alerts", or "1 alert" for one | PASS | `/alerts` shows "1 alert" above 1 card; Status "All" shows "2 alerts" above 2 cards |
-| 2 | The number follows the filters | PASS | Open, Resolved, Kind "Conflicting changes" and Severity Medium each show "1 alert" with 1 card |
-| 3 | No count when no alerts are listed | PASS | 7 filtered views show "No alerts match these filters." and no count |
-| 4 | Stand-ups page does not change | PASS | Looks the same before and after |
+| 1 | Snooze for 1 day, 3 days or 1 week | CANNOT TELL | Shown for an open alert: the three buttons gave "Snoozed until December 31, 2026", "January 02, 2027" and "January 06, 2027". No acknowledged alert was captured. |
+| 2 | Not in the default list, not counted in the badge | PASS | The list goes from two cards to one; the badge goes from 2 to 1. |
+| 3 | "Snoozed" filter shows "Snoozed until" with the date | PASS | One card with the pill "Snoozed until January 06, 2027". |
+| 4 | "Unsnooze" brings the alert back | PASS | After Unsnooze: "Alert is active again.", badge 2, the alert listed again. |
+| 5 | Comes back when the time has passed | CANNOT TELL | No capture was taken after a snooze end. |
+| 6 | Left out of digest, notification and briefing | CANNOT TELL | None of the three is a screen. |
+| 7 | Resolved or dismissed cannot be snoozed | CANNOT TELL | The data has no such alert, and changing a status was not allowed. |
+| 8 | Stand-ups page does not change | PASS | Same heading and row; only the sidebar badge differs while an alert is snoozed. |
+| 9 | Stand-up day page the same while an alert is snoozed | FAIL | The alert card on that page gains the pill "Snoozed until January 06, 2027", which the ticket does not ask for there. |
 
-**Before and after, Status "All".**
+The other four cases compared pages that should not change (three passes) and asked what the "All" list does with a snoozed alert (CANNOT TELL: the ticket does not say).
 
-| Before (`main`) | After (PR branch) |
+**What this shows.**
+
+- The FAIL is something nobody had thought about: the alert card is shared, so the snoozed pill also appears on the page of one stand-up day. It went into the PR as an open question for the ticket's author.
+- Four criteria could not be proven on screen, and the verifier said so instead of passing them. The PR's tests cover three of them, and the description says which.
+- The verifier noticed things outside the ticket too: a snoozed alert keeps its "Open" pill, and the Stand-ups table still says "New alerts 2" while the badge says 1.
+
+**Before and after: the alert page.**
+
+| Before (`main`) | After, snoozed for 1 week |
 |---|---|
-| ![Alerts page before the change](docs/example/before.png) | ![Alerts page after the change, with "2 alerts" above the list](docs/example/after.png) |
+| ![Alert page before the change](docs/example/alert-page-before.png) | ![Alert page with the Snooze section, snoozed until January 06, 2027](docs/example/alert-page-snoozed.png) |
 
-**What it did not prove.** The report said so plainly: the demo data has only two alerts, so plurals were seen only as "1 alert" and "2 alerts"; the Where and Squad filters were not captured; and the page loads at most 200 alerts, so the line would read "200 alerts" when more match. The verifier also pointed out that the sidebar badge reads "1" while the page says "2 alerts". That is the same before and after (the badge counts active alerts only), but nobody had asked about it.
+**Before and after: the Alerts list.**
 
-**The result in the PR.** The description of [pull request #16](https://github.com/mr3abd/agent_standup/pull/16) is written in the format the plugin drafts: summary, fix, flows, risk, the testing table and the before/after screenshots.
+| Before (`main`), nothing snoozed | After, one alert snoozed |
+|---|---|
+| ![Alerts list with two alerts and badge 2](docs/example/alerts-list-before.png) | ![Alerts list with one alert and badge 1](docs/example/alerts-list-snoozed.png) |
 
-The run used about $2.30 of model usage.
+**The result in the PR.** The description of [pull request #18](https://github.com/mr3abd/agent_standup/pull/18) is the plugin's draft: summary, fix, decisions, a product flow and a data flow diagram, changed files by layer, risk, the full testing table with 13 screenshots, what was not checked, and a rollback plan.
+
+The run used about $3.90 of model usage.
 
 ## The case file
 
