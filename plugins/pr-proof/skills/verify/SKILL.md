@@ -187,4 +187,4 @@ Never upload `session.json`, the recorded API responses or the report. If the us
 
 ### Editing the PR
 
-Show the user the exact text of the new PR description. Edit the PR with `gh pr edit --body-file` only after they approve that exact text. If they change the text, show the new version and ask again.
+Save the draft to `.pr-proof/pr-body.md` and show the user its exact text. Ask whether it should replace the PR description (`gh pr edit --body-file`) or be posted as a comment (`gh pr comment --body-file`), and do either only after they approve that exact text. If they change the text, show the new version and ask again. Do not add an attribution or "generated with" line of your own.
