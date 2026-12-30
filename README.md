@@ -22,7 +22,7 @@ claude plugin install pr-proof@pr-proof
 The capture script needs Playwright. In the project you want to check, run:
 
 ```
-npm install --prefix .pr-proof playwright && .pr-proof/node_modules/.bin/playwright install chromium
+mkdir -p .pr-proof && echo '*' > .pr-proof/.gitignore && npm install --prefix .pr-proof playwright && .pr-proof/node_modules/.bin/playwright install chromium
 ```
 
 This puts Playwright inside `.pr-proof/`, which git ignores, so it does not touch your project's own dependencies. If you skip this step, the script prints the same command and stops.

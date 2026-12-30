@@ -15,6 +15,7 @@ import { parseArgs } from 'node:util'
 const DIR = '.pr-proof'
 const SESSION = path.join(DIR, 'session.json')
 const INSTALL =
+  "mkdir -p .pr-proof && echo '*' > .pr-proof/.gitignore && " +
   'npm install --prefix .pr-proof playwright && .pr-proof/node_modules/.bin/playwright install chromium'
 
 const ID = /^[a-z0-9][a-z0-9-]*$/
