@@ -1,6 +1,6 @@
 {
   "name": "pr-proof",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Before/after screenshots of a pull request, judged against the ticket by an independent verifier that never sees the code.",
   "author": {
     "name": "mr3abd"

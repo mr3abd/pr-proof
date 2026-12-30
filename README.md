@@ -42,7 +42,21 @@ Say PR 42 adds a Status column to the orders page.
 4. Claude shows the screens it plans to check, in three groups: **new**, **changed** and **still works** (nearby screens that must not change). Correct the list, then approve it.
 5. Give the two URLs. If the app needs a login, a browser window opens: sign in, then close the window.
 6. Claude captures the screens, starts the verifier and writes `.pr-proof/report.md` with a before/after table and every verdict.
-7. Claude drafts a "Testing" section for the PR and shows it to you. It edits the PR only after you approve that exact text.
+7. Claude drafts the PR description and shows it to you. It edits the PR only after you approve that exact text.
+
+## The PR description
+
+The draft has these sections:
+
+- **Summary**: the product view. The ticket, the problem and what a user now sees.
+- **Fix**: the technical view. What changed in each file and why, the decisions a reviewer might question, a product flow and a data flow diagram, and the changed files by layer.
+- **Risk**
+- **Testing**: how the app was run, a table with one row per case (result and evidence), before/after screenshots side by side, new behaviour, screens that still work, what was not checked, and the tests and lint commands that were really run.
+- **Rollback plan**
+
+The results in the Testing table come only from the verifier. A FAIL or CANNOT TELL is never dropped or softened.
+
+To show screenshots inside the PR, Claude asks first, then pushes only the screenshots you agreed on to a branch named `pr-proof/pr-<number>` in the same repository and links them from the description. Delete that branch when the PR is merged. If you say no, the draft lists the files to attach by hand.
 
 **One URL.** Claude captures "before", asks you to switch the app to the PR branch, then captures "after".
 
@@ -91,7 +105,7 @@ node capture.mjs capture cases.json --url http://localhost:3000 --label before
 
 ## Privacy
 
-- Screenshots, API responses and the report stay on your machine in `.pr-proof/`. Nothing is uploaded. To show them in the PR, attach them by hand.
+- Screenshots, API responses and the report stay on your machine in `.pr-proof/`. The only upload is the screenshots you approve for the PR description. They go to a branch of the same repository, so everyone who can read the repository can see them, and on a public repository that is everyone. API responses, the session and the report are never uploaded.
 - The folder and its files are readable by your user only. The script refuses to write unless git ignores the folder.
 - Login happens in a visible browser that you control. pr-proof never asks for, reads or stores a password. It saves the browser session (cookies) in `.pr-proof/session.json`; delete that file when you are done.
 - Responses from login, session, token, password, OTP and OAuth endpoints are never recorded, even when `record` matches them. The filter blocks more than it needs to, so a path such as `/api/hotspots` (it contains "otp") is also skipped and reported.
@@ -109,7 +123,6 @@ node capture.mjs capture cases.json --url http://localhost:3000 --label before
 
 - Starting the app or its databases
 - Database queries
-- Pushing screenshots to GitHub
 - Bug investigation mode
 - Automatic fixes
 - CI integration

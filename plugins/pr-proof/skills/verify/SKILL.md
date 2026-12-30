@@ -20,7 +20,8 @@ These hold for the whole run.
 - Ask separately before each push, each PR edit and each PR comment. One approval covers one action.
 - If a case would create, change or delete data in the app (submit a form, click Save or Delete), show the user that case and ask before running it.
 - Never ask for, read or store a password. Never open `.pr-proof/session.json`.
-- Do not start the app or its databases, query a database, upload screenshots, investigate bugs or fix code. If the user wants one of those, say it is not supported yet.
+- Do not start the app or its databases, query a database, investigate bugs or fix code. If the user wants one of those, say it is not supported yet.
+- Screenshots leave the machine only through the upload step in section 8, and only after the user approves it.
 
 ## 1. Gather
 
@@ -115,4 +116,74 @@ Write `.pr-proof/report.md`:
 - every capture finding
 - what was not checked
 
-Then draft a "Testing" section for the PR: what was checked, the verdicts, and a line saying the screenshots are stored locally in `.pr-proof/` and must be attached to the PR by hand. Show the user the exact text. Edit the PR only after they approve that exact text, and append to the existing PR body instead of replacing it. If they change the text, show the new version and ask again.
+## 8. PR description
+
+Draft the PR description in this structure. Keep each section as short as the change allows, and leave out a section that has nothing true to say.
+
+```markdown
+## Summary
+Product view: the ticket, the problem, and what a user of the app now sees. No code terms.
+
+## Fix
+Technical view: one bullet per changed file or class, saying what changed and why.
+Decisions: choices a reviewer might question, each with its reason.
+
+**Product flow**   a small mermaid flowchart of the user's steps
+**Data flow**      a small mermaid flowchart from input to screen
+
+**Changed files by layer**
+| Layer | Files |
+
+## Risk
+Low, medium or high, with the reason.
+
+## Testing
+### Local run in the real app (pr-proof)
+How it was run: base and head commits, the data used, who was signed in, how many screens.
+| # | Case (ticket wording) | Result | Evidence |
+
+**Before / after: <screen>**
+| Before (base `<sha>`) | After (`<sha>`) |
+| ![before](<url>) | ![after](<url>) |
+
+**New behaviour**   screenshots of "new" screens
+**Still works**     before/after of screens that must not change
+
+Not checked, open questions and things noticed during the run.
+
+### Tests and checks
+The test and lint commands that were actually run, with their real results.
+
+## Rollback plan
+```
+
+Rules for the draft:
+
+- Summary and Fix come from the ticket and the diff. Results and evidence in the Testing table come only from the verifier and the capture findings. Do not turn a FAIL or CANNOT TELL into a pass, and do not drop it. Use ✅ for PASS, ❌ for FAIL and ⚠️ for CANNOT TELL.
+- Every failed or unclear case, every capture finding and everything not checked must appear.
+- Under "Tests and checks", list only commands that were run in this session or that the PR already reports. If none were, say so.
+- Keep what the PR author already wrote: reuse their text in Summary or Fix, and keep any "Closes #N" line.
+
+### Screenshots in the PR
+
+Screenshots are local until the user agrees to upload them. To embed them:
+
+1. Pick the screenshots that show the change: each "changed" and "new" screen and one "still works" pair. Show the list to the user.
+2. Check `gh repo view --json visibility`. Tell the user that uploaded screenshots are readable by everyone who can read the repository, and by anyone at all when it is public. Ask for approval to push them. This is a push, so it needs its own yes.
+3. Push only those files to a branch named `pr-proof/pr-<number>`, from a temporary folder so the user's work tree and branches are untouched:
+
+   ```
+   tmp=$(mktemp -d) && mkdir -p "$tmp/before" "$tmp/after"
+   cp <chosen before files> "$tmp/before/" && cp <chosen after files> "$tmp/after/"
+   git -C "$tmp" init -q -b evidence && git -C "$tmp" add -A && git -C "$tmp" commit -qm "pr-proof screenshots for pull request <number>"
+   git -C "$tmp" push --force "$(git remote get-url origin)" HEAD:refs/heads/pr-proof/pr-<number>
+   git -C "$tmp" rev-parse HEAD
+   ```
+
+4. Reference each image by that commit: `https://github.com/<owner>/<repo>/blob/<commit>/after/<id>.png?raw=true`.
+
+Never upload `session.json`, the recorded API responses or the report. If the user does not want an upload, list the screenshot file names in the draft and say they must be attached by hand.
+
+### Editing the PR
+
+Show the user the exact text of the new PR description. Edit the PR with `gh pr edit --body-file` only after they approve that exact text. If they change the text, show the new version and ask again.
