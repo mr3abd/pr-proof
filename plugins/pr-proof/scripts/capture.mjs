@@ -254,6 +254,7 @@ async function capture(file, base, label) {
     storageState: fs.existsSync(SESSION) ? SESSION : undefined,
   })
   context.setDefaultTimeout(10000)
+  context.setDefaultNavigationTimeout(60000) // a dev server may compile the page on first load
 
   const results = []
   for (const c of cases) {

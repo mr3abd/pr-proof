@@ -25,6 +25,7 @@ These hold for the whole run.
 
 ## 1. Gather
 
+0. Find the repository first. Compare `git remote get-url origin` with `gh repo view --json nameWithOwner`. In a fork they can differ, and `gh` then reads and edits the upstream repository's pull requests. If they differ, tell the user, ask which repository the PR is in, and pass `-R <owner>/<repo>` to every `gh` command in this run.
 1. Read the PR with `gh pr view <target> --json number,title,body,baseRefName,headRefName,closingIssuesReferences,url` and `gh pr diff <target>`.
 2. Read each linked issue with `gh issue view`. If the PR names a ticket in another tracker, ask the user to paste the ticket text.
 3. Find the acceptance criteria in the ticket. If there is no ticket, or it does not say what correct behaviour is, ask the user. Never guess the criteria and never derive them from the diff.
